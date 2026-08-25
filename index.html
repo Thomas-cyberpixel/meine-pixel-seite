@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title></title>
+
+<style>
+*{box-sizing:border-box}
+
+html,body{margin:0;min-height:100%;}
+
+body{
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:#0e0b16;
+    color:white;
+    font-family:monospace;
+    overflow-x:hidden;
+}
+
+/* PIXEL-HINTERGRUND */
+body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    opacity:.12;
+    background-image:
+        linear-gradient(#fff 1px,transparent 1px),
+        linear-gradient(90deg,#fff 1px,transparent 1px);
+    background-size:18px 18px;
+    animation:bgMove 8s linear infinite;
+}
+@keyframes bgMove{
+    from{background-position:0 0}
+    to{background-position:18px 18px}
+}
+
+.game{
+    width:95%;
+    max-width:1100px;
+    background:#171321;
+    border:5px solid #33223d;
+    box-shadow:0 0 0 3px #08070c,0 15px 40px rgba(0,0,0,.7);
+    padding:15px;
+    animation:gameIn .8s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes gameIn{
+    from{opacity:0;transform:scale(.92) translateY(30px)}
+    to{opacity:1;transform:scale(1) translateY(0)}
+}
+
+.title{
+    width:fit-content;
+    margin-bottom:12px;
+    padding:10px 25px;
+    background:#171321;
+    border:3px solid #e38aa5;
+    font-size:24px;
+    text-shadow:2px 2px #000;
+    animation:titleIn 1s cubic-bezier(.22,1,.36,1) .2s both;
+}
+@keyframes titleIn{
+    0%{opacity:0;transform:translateY(-90px) rotate(-4deg)}
+    70%{opacity:1;transform:translateY(8px) rotate(1deg)}
+    100%{opacity:1;transform:translateY(0) rotate(0)}
+}
+
+.scene{
+    position:relative;
+    width:100%;
+    overflow:hidden;
+    border:4px solid #171321;
+    background:#171321;
+    animation:sceneIn 1s cubic-bezier(.22,1,.36,1) .55s both;
+}
+.scene img{
+    display:block;
+    width:100%;
+    height:auto;
+    image-rendering:pixelated;
+}
+@keyframes sceneIn{
+    from{opacity:0;transform:translateY(60px);filter:brightness(0)}
+    to{opacity:1;transform:translateY(0);filter:brightness(1)}
+}
+
+button{
+    padding:12px 25px;
+    font-family:monospace;
+    font-size:18px;
+    font-weight:bold;
+    color:white;
+    background:#d95879;
+    border:4px solid #08070c;
+    box-shadow:5px 5px 0 #08070c;
+    cursor:pointer;
+    transition:transform .18s cubic-bezier(.22,1,.36,1),box-shadow .18s ease;
+}
+button:hover{transform:translate(3px,3px) scale(1.03);box-shadow:2px 2px 0 #08070c}
+button:active{transform:translate(5px,5px);box-shadow:none}
+
+.dialog{
+    position:relative;
+    margin-top:-5px;
+    padding:20px;
+    min-height:150px;
+    background:#14111d;
+    border:4px solid #e38aa5;
+    box-shadow:0 5px 0 #08070c;
+    animation:dialogIn .8s cubic-bezier(.22,1,.36,1) 1s both;
+}
+@keyframes dialogIn{
+    from{opacity:0;transform:translateY(55px)}
+    to{opacity:1;transform:translateY(0)}
+}
+.speaker{color:#ff7599;font-size:22px;margin-bottom:10px}
+.dialog-text{font-size:20px;line-height:1.6;max-width:700px;transition:opacity .2s}
+.dialog button{
+    position:absolute;
+    right:20px;
+    bottom:20px;
+    animation:buttonPulse 1.8s infinite steps(4);
+}
+@keyframes buttonPulse{
+    0%,100%{transform:translateY(0)}
+    50%{transform:translateY(-4px)}
+}
+
+/* GESCHENK */
+.gift{
+    display:none;
+    position:absolute;
+    left:50%;
+    top:50%;
+    transform:translate(-50%,-50%);
+    z-index:20;
+    cursor:pointer;
+    text-align:center;
+}
+.gift-box{will-change:transform;
+    position:relative;
+    width:150px;
+    height:130px;
+    animation:giftBounce 1.4s infinite ease-in-out;
+    filter:drop-shadow(8px 8px 0 #08070c);
+}
+.gift-body{
+    position:absolute;left:15px;bottom:0;width:120px;height:90px;
+    background:#e64f70;border:6px solid #7d263e;
+}
+.gift-lid{
+    position:absolute;left:5px;top:15px;width:140px;height:35px;
+    background:#ff7894;border:6px solid #7d263e;z-index:2;
+}
+.gift-ribbon{
+    position:absolute;left:48px;top:0;width:24px;height:90px;
+    background:#ffd1dc;border-left:5px solid #a93452;border-right:5px solid #a93452;
+}
+.gift-sparkles{
+    position:absolute;width:220px;left:-35px;top:-55px;font-size:25px;
+    letter-spacing:25px;animation:sparkle 1s infinite alternate;
+}
+@keyframes giftBounce{
+    0%,100%{transform:translateY(0)}
+    50%{transform:translateY(-12px)}
+}
+@keyframes sparkle{from{opacity:.35;transform:scale(.9)}to{opacity:1;transform:scale(1.15)}}
+.gift.opening .gift-box{animation:giftOpen .7s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes giftOpen{
+    0%{transform:scale(1) rotate(0)}
+    45%{transform:scale(1.15) rotate(-3deg)}
+    100%{transform:scale(0) rotate(8deg);opacity:0}
+}
+
+/* KLEINER BRIEF */
+.small-letter{
+    display:none;
+    position:absolute;
+    left:50%;
+    bottom:180px;
+    transform:translateX(-50%);
+    cursor:pointer;
+    z-index:20;
+}
+.small-letter-paper{
+    width:55px;height:42px;background:#ffe7c7;border:4px solid #a85c6c;
+    box-shadow:5px 5px 0 #08070c;display:flex;align-items:center;
+    justify-content:center;font-size:30px;
+    animation:letterFly .8s cubic-bezier(.22,1,.36,1) both,letterFloat 1.8s infinite ease-in-out 1s;
+}
+@keyframes letterFly{
+    from{opacity:0;transform:translateY(80px) scale(.2) rotate(20deg)}
+    to{opacity:1;transform:translateY(0) scale(1) rotate(-2deg)}
+}
+@keyframes letterFloat{
+    50%{transform:translateY(-7px) rotate(2deg)}
+}
+
+/* OVERLAYS */
+.letter,.question-box,.gift-choices,.teddy-voucher,.rose-voucher,.record-voucher,.quiz-start,.quiz,.final-letter{
+    display:none;
+    position:fixed;
+    inset:0;
+    justify-content:center;
+    align-items:center;
+    padding:20px;
+    background:rgba(8,6,15,.88);
+}
+.letter{z-index:100}.question-box{z-index:150}.gift-choices{z-index:170}
+.teddy-voucher,.rose-voucher,.record-voucher{z-index:180}
+.quiz-start{z-index:200}.quiz{z-index:210}.final-letter{z-index:300}
+
+.overlay-in{animation:overlayIn .45s steps(5) both}
+@keyframes overlayIn{
+    from{opacity:0}
+    to{opacity:1}
+}
+.overlay-out{animation:overlayOut .35s steps(4) both}
+@keyframes overlayOut{from{opacity:1}to{opacity:0}}
+
+/* PAPIER */
+.paper{
+    width:min(650px,90vw);
+    max-height:85vh;
+    overflow-y:auto;
+    padding:45px;
+    background:linear-gradient(135deg,#ffe8c5,#f4d3a8,#ffe4bd);
+    color:#443039;
+    border:6px solid #8f5960;
+    box-shadow:10px 10px 0 #08070c,0 0 0 3px #d39a82;
+    text-align:center;
+}
+.pop-in{animation:paperIn .65s steps(6) both}
+@keyframes paperIn{
+    from{opacity:0;transform:scale(.55) rotate(-8deg)}
+    70%{opacity:1;transform:scale(1.04) rotate(2deg)}
+    to{opacity:1;transform:scale(1) rotate(0)}
+}
+
+.letter-paper{transform:rotate(-1deg)}
+.letter-title{font-family:Georgia,serif;font-size:34px;color:#a83e59;margin-bottom:30px}
+.letter-text{font-family:Georgia,serif;font-size:20px;line-height:1.8;text-align:center}
+.letter button{display:block;margin:25px auto 0}
+
+/* FRAGE */
+.question-paper{width:min(500px,90vw);transform:rotate(1deg)}
+.question-title{font-size:28px;color:#b43f60;margin-bottom:25px}
+.question-text{font-family:Georgia,serif;font-size:20px;line-height:1.6;margin-bottom:25px}
+#codeInput,.quiz-input{
+    width:80%;display:block;margin:0 auto 20px;padding:12px;
+    font-family:monospace;font-size:20px;text-align:center;
+    background:#f8dfba;color:#4a3035;border:4px solid #8f5960;
+}
+#codeMessage{margin-top:15px;min-height:25px}
+
+/* GESCHENKE */
+.gift-choices{gap:70px}
+.choice{
+    width:110px;height:110px;display:flex;justify-content:center;align-items:center;
+    background:#ffe7c7;border:5px solid #a85c6c;box-shadow:7px 7px 0 #08070c;
+    font-size:65px;cursor:pointer;transition:.2s;
+    animation:choiceIn .6s cubic-bezier(.22,1,.36,1) both;
+}
+.choice:nth-child(1){animation-delay:.1s}.choice:nth-child(2){animation-delay:.25s}.choice:nth-child(3){animation-delay:.4s}
+@keyframes choiceIn{
+    from{opacity:0;transform:translateY(100px) scale(.5)}
+    to{opacity:1;transform:translateY(0) scale(1)}
+}
+.choice:hover{transform:translateY(-7px) scale(1.08) rotate(-1deg);box-shadow:9px 9px 0 #08070c}
+.pixel-icon{
+    image-rendering:pixelated;
+    shape-rendering:crispEdges;
+    display:block;
+}
+.pixel-teddy-svg{width:75px;height:85px}
+.pixel-rose-svg{width:75px;height:85px}
+.pixel-disc-svg{width:82px;height:82px}
+
+.pixel-big{display:inline-block;margin-bottom:20px}
+.pixel-big svg{image-rendering:pixelated;shape-rendering:crispEdges}
+.big-teddy-svg{width:190px;height:205px}
+.big-rose-svg{width:190px;height:190px}
+.big-disc-svg{width:190px;height:190px}
+
+.gift-next{
+    display:none;
+    margin:30px auto 0;
+    min-width:190px;
+    animation:nextButtonIn .6s cubic-bezier(.22,1,.36,1) both,buttonPulse 1.8s infinite steps(4) .6s;
+}
+.gift-next.ready{display:block}
+@keyframes nextButtonIn{
+    from{opacity:0;transform:translateY(25px) scale(.7)}
+    to{opacity:1;transform:translateY(0) scale(1)}
+}
+.choice.found{
+    animation:foundPulse .5s steps(4);
+}
+@keyframes foundPulse{
+    0%{transform:scale(1)}
+    50%{transform:scale(1.15) rotate(-3deg)}
+    100%{transform:scale(1)}
+}
+.choice-label{
+    position:absolute;
+    bottom:-34px;
+    left:50%;
+    transform:translateX(-50%);
+    font-size:13px;
+    color:#ffd1dc;
+    white-space:nowrap;
+    opacity:.8;
+}
+.choice{position:relative;will-change:transform}
+
+/* GUTSCHEINE */
+.teddy-card,.rose-card,.record-card{width:min(550px,90vw);padding:40px 30px;text-align:center}
+.big-teddy,.big-rose,.big-record{font-size:150px;margin-bottom:20px}
+.big-teddy{animation:floatIcon 1.8s infinite ease-in-out}
+.big-rose{animation:rosePulse 1.2s infinite ease-in-out}
+.big-record{cursor:pointer;display:inline-block}
+.record-playing{animation:spinRecord 2.4s linear infinite;transform-origin:center}
+@keyframes floatIcon{50%{transform:translateY(-12px)}}
+@keyframes rosePulse{50%{transform:scale(1.12)}}
+@keyframes spinRecord{to{transform:rotate(360deg)}}
+.teddy-text,.rose-text,.record-text{font-family:Georgia,serif;font-size:21px;line-height:1.7;margin-bottom:25px}
+.record-text{font-weight:bold}
+
+/* QUIZ */
+.quiz-start-card,.quiz-card{
+    width:min(600px,90vw);padding:40px;background:linear-gradient(135deg,#ffe8c5,#f4d3a8);
+    color:#3d2730;border:6px solid #8f5960;box-shadow:10px 10px 0 #08070c;text-align:center;
+}
+.quiz-title{font-size:30px;color:#b43f60;margin-bottom:25px}
+.quiz-text{font-family:Georgia,serif;font-size:20px;line-height:1.6;margin-bottom:30px}
+.quiz-question{font-family:Georgia,serif;font-size:27px;font-weight:bold;margin-bottom:30px;color:#b43f60}
+.quiz-answers{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.quiz-answers button{width:100%}
+.quiz-input{background:#fff8ed;color:#3d2730;border-color:#a85c6c}
+.quiz-submit{display:block;margin:0 auto}
+#quizMessage{margin-top:20px;min-height:25px;font-size:18px}
+.letter-hint{margin-top:20px;font-family:monospace;font-size:28px;font-weight:bold;letter-spacing:8px;color:#b43f60}
+.question-change{animation:questionChange .5s steps(5) both}
+@keyframes questionChange{
+    from{opacity:0;transform:translateX(50px)}
+    to{opacity:1;transform:translateX(0)}
+}
+.wrong{animation:shake .35s ease-out}
+@keyframes shake{
+    25%{transform:translateX(-7px)}50%{transform:translateX(7px)}75%{transform:translateX(-5px)}
+}
+
+/* ABSCHLUSSBRIEF */
+.final-letter-paper{
+    width:min(700px,90vw);max-height:85vh;overflow-y:auto;padding:45px;
+    background:repeating-linear-gradient(0deg,#f4dfb8 0,#f4dfb8 4px,#efd6aa 4px,#efd6aa 8px);
+    color:#3d2730;border:6px solid #8f5c43;
+    box-shadow:10px 10px 0 #08070c,inset 0 0 0 4px #d5ae7b;
+    animation:finalIn 1s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes finalIn{
+    0%{opacity:0;transform:scale(.3) rotate(-12deg)}
+    65%{opacity:1;transform:scale(1.06) rotate(2deg)}
+    100%{opacity:1;transform:scale(1) rotate(0)}
+}
+.final-letter .letter-title{font-family:monospace;font-size:32px;font-weight:bold;color:#a83f5c;margin-bottom:30px}
+.final-letter .letter-text{font-family:Georgia,serif;font-size:20px;line-height:1.7;text-align:center}
+.restart-button{display:block;margin:35px auto 0}
+
+.heart-fx{
+    position:fixed;
+    z-index:9999;
+    pointer-events:none;
+    font-size:22px;
+    animation:heartFly 1.3s cubic-bezier(.22,1,.36,1) forwards;
+}
+@keyframes heartFly{
+    from{opacity:1;transform:translate(0,0) scale(1)}
+    to{opacity:0;transform:translate(var(--x),-120px) scale(.4)}
+}
+
+@media(max-width:700px){
+    .quiz-answers{grid-template-columns:1fr}
+    .gift-choices{gap:35px;flex-wrap:wrap}
+    .choice{width:85px;height:85px}
+    .paper,.quiz-card,.quiz-start-card{padding:25px}
+    .final-letter .letter-text,.letter-text{font-size:17px}
+}
+</style>
+</head>
+
+<body>
+<div class="game">
+
+
+<div class="scene">
+    <img src="./szene.png" alt="Unsere Pixel-Art-Szene">
+</div>
+
+<div id="gift" class="gift" onclick="openGift()">
+    <div class="gift-box">
+        <div class="gift-lid"></div>
+        <div class="gift-body"><div class="gift-ribbon"></div></div>
+    </div>
+    <div class="gift-sparkles">✨ ❤️ ✨</div>
+</div>
+
+<div id="smallLetter" class="small-letter" onclick="showQuestion()">
+    <div class="small-letter-paper">💌</div>
+</div>
+
+<div id="questionBox" class="question-box">
+    <div class="paper question-paper pop-in">
+        <div class="question-title">❤️ Eine kleine Frage ❤️</div>
+        <div class="question-text">Was ist der wichtigste Tag<br>in unserer Beziehung?</div>
+        <input id="codeInput" type="text" placeholder="Code eingeben...">
+        <button onclick="checkCode()">Öffnen ❤️</button>
+        <div id="codeMessage"></div>
+    </div>
+</div>
+
+<div class="dialog">
+    <div class="speaker">❤️ Ich</div>
+    <div class="dialog-text" id="dialogText">Ich habe etwas ganz Besonderes für dich gemacht! ❤️</div>
+    <button onclick="nextDialogue()">Weiter ➜</button>
+</div>
+
+<div id="letter" class="letter">
+    <div class="paper letter-paper pop-in">
+        <div class="letter-title">❤️ Phoebe mein Schatz ❤️</div>
+        <div class="letter-text">
+            Es gibt so viele Momente im Leben...
+            <br><br>
+            Aber die schönsten sind die, die ich mit dir verbringen darf. ❤️
+            <br><br>
+            Du machst mein Leben einfach um einiges schöner.
+            <br><br>
+            Danke, dass du immer du selbst bist. ❤️
+            <br><br>
+            Ich liebe dich! 🥰
+        </div>
+        <button onclick="showGifts()">Weiter ➜</button>
+    </div>
+</div>
+
+<div id="giftChoices" class="gift-choices">
+    <div class="choice" onclick="openTeddy()" title="Kuscheltier">
+        <svg class="pixel-icon pixel-teddy-svg" viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="15" width="25" height="25" fill="#9b6247"/>
+            <rect x="65" y="15" width="25" height="25" fill="#9b6247"/>
+            <rect x="16" y="21" width="13" height="13" fill="#d59b72"/>
+            <rect x="71" y="21" width="13" height="13" fill="#d59b72"/>
+            <rect x="25" y="20" width="50" height="45" fill="#a96f4f"/>
+            <rect x="30" y="15" width="40" height="5" fill="#a96f4f"/>
+            <rect x="20" y="25" width="5" height="35" fill="#4b3028"/>
+            <rect x="75" y="25" width="5" height="35" fill="#4b3028"/>
+            <rect x="25" y="15" width="50" height="5" fill="#4b3028"/>
+            <rect x="25" y="60" width="50" height="5" fill="#4b3028"/>
+            <rect x="35" y="32" width="7" height="8" fill="#211719"/>
+            <rect x="58" y="32" width="7" height="8" fill="#211719"/>
+            <rect x="39" y="45" width="22" height="14" fill="#d59b72"/>
+            <rect x="46" y="46" width="8" height="5" fill="#211719"/>
+            <rect x="49" y="51" width="3" height="5" fill="#211719"/>
+            <rect x="30" y="65" width="40" height="32" fill="#a96f4f"/>
+            <rect x="25" y="70" width="5" height="22" fill="#4b3028"/>
+            <rect x="70" y="70" width="5" height="22" fill="#4b3028"/>
+            <rect x="30" y="97" width="40" height="5" fill="#4b3028"/>
+            <rect x="40" y="72" width="20" height="16" fill="#d59b72"/>
+            <rect x="18" y="68" width="10" height="25" fill="#a96f4f"/>
+            <rect x="72" y="68" width="10" height="25" fill="#a96f4f"/>
+            <rect x="28" y="95" width="18" height="10" fill="#9b6247"/>
+            <rect x="54" y="95" width="18" height="10" fill="#9b6247"/>
+        </svg>
+        <span class="choice-label">Teddy</span>
+    </div>
+
+    <div class="choice" onclick="openRose()" title="Rose">
+        <svg class="pixel-icon pixel-rose-svg" viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg">
+            <rect x="45" y="55" width="10" height="48" fill="#4d7d45"/>
+            <rect x="35" y="78" width="12" height="9" fill="#5d934f"/>
+            <rect x="53" y="67" width="14" height="10" fill="#5d934f"/>
+            <rect x="38" y="20" width="10" height="28" fill="#7f3049"/>
+            <rect x="48" y="12" width="20" height="10" fill="#c74d6d"/>
+            <rect x="32" y="22" width="16" height="24" fill="#d95879"/>
+            <rect x="50" y="20" width="28" height="25" fill="#e66b87"/>
+            <rect x="40" y="42" width="28" height="12" fill="#b83f60"/>
+            <rect x="25" y="30" width="12" height="18" fill="#c74d6d"/>
+            <rect x="68" y="28" width="12" height="19" fill="#b83f60"/>
+            <rect x="42" y="27" width="28" height="17" fill="#f07c96"/>
+            <rect x="48" y="33" width="18" height="11" fill="#c74465"/>
+            <rect x="44" y="39" width="14" height="8" fill="#8f3049"/>
+        </svg>
+        <span class="choice-label">Rose</span>
+    </div>
+
+    <div class="choice" onclick="openRecord()" title="Disc">
+        <svg class="pixel-icon pixel-disc-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <!-- komplett ausgefüllte, quadratisch gepixelte Schallplatte -->
+            <path fill="#1b1721" d="M25 5h50v5h10v10h5v50h-5v10H75v10H25V90H15V80H10V70H5V30h5V20h5V10h10z"/>
+            <path fill="#403947" d="M25 10h50v5h10v10h5v40h-5v10H75v10H25V80H15V70H10V30h5V20h10z"/>
+            <path fill="#5a5263" d="M30 15h40v5h10v10h5v30H80v10H70v10H30V75H20V65H15V35h5V25h10z"/>
+            <!-- Rillen -->
+            <path fill="#71697b" d="M30 20h40v5h10v10h5v20h-5V35H75V25H30z"/>
+            <path fill="#393340" d="M20 35h5v30h5v10h40v5H30V75H20V65h-5V35z"/>
+            <path fill="#82798b" d="M35 25h30v5h10v10h5v10h-5V40H65V30H35z"/>
+            <path fill="#302b36" d="M30 40h40v20H30z"/>
+            <!-- Label -->
+            <rect x="35" y="35" width="30" height="30" fill="#28232e"/>
+            <rect x="40" y="40" width="20" height="20" fill="#d95879"/>
+            <rect x="45" y="45" width="10" height="10" fill="#ffd1dc"/>
+            <rect x="48" y="48" width="4" height="4" fill="#28232e"/>
+            <!-- Glanzpixel -->
+            <rect x="25" y="25" width="10" height="5" fill="#aaa1b2"/>
+            <rect x="20" y="30" width="5" height="10" fill="#aaa1b2"/>
+            <rect x="65" y="65" width="10" height="5" fill="#24202a"/>
+        </svg>
+        <span class="choice-label">Disc</span>
+    </div>
+
+    <button id="giftNext" class="gift-next" onclick="continueToQuiz()">Weiter ➜</button>
+</div>
+
+<div id="teddyVoucher" class="teddy-voucher">
+    <div class="paper teddy-card pop-in">
+        <div class="big-teddy pixel-big">
+            <svg class="pixel-icon big-teddy-svg" viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg">
+                <rect x="8" y="12" width="28" height="28" fill="#9b6247"/><rect x="64" y="12" width="28" height="28" fill="#9b6247"/>
+                <rect x="15" y="19" width="14" height="14" fill="#d59b72"/><rect x="71" y="19" width="14" height="14" fill="#d59b72"/>
+                <rect x="22" y="18" width="56" height="48" fill="#a96f4f"/><rect x="27" y="13" width="46" height="5" fill="#4b3028"/>
+                <rect x="17" y="25" width="6" height="36" fill="#4b3028"/><rect x="77" y="25" width="6" height="36" fill="#4b3028"/>
+                <rect x="32" y="31" width="8" height="9" fill="#211719"/><rect x="60" y="31" width="8" height="9" fill="#211719"/>
+                <rect x="39" y="44" width="22" height="15" fill="#d59b72"/><rect x="46" y="45" width="8" height="6" fill="#211719"/><rect x="49" y="51" width="3" height="5" fill="#211719"/>
+                <rect x="27" y="66" width="46" height="35" fill="#a96f4f"/><rect x="20" y="72" width="10" height="25" fill="#a96f4f"/><rect x="70" y="72" width="10" height="25" fill="#a96f4f"/>
+                <rect x="37" y="74" width="26" height="17" fill="#d59b72"/><rect x="28" y="99" width="18" height="8" fill="#9b6247"/><rect x="54" y="99" width="18" height="8" fill="#9b6247"/>
+            </svg>
+        </div>
+        <div class="teddy-text">Das ist ein Gutschein für ein Kuscheltier nach Wahl, damit Ferdinand und Bernard nicht mehr so alleine ist! ❤️</div>
+        <button onclick="closeTeddy()">Zurück ❤️</button>
+    </div>
+</div>
+
+<div id="roseVoucher" class="rose-voucher">
+    <div class="paper rose-card pop-in">
+        <div class="big-rose pixel-big">
+            <svg class="pixel-icon big-rose-svg" viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg">
+                <rect x="45" y="48" width="10" height="58" fill="#4d7d45"/><rect x="31" y="78" width="16" height="10" fill="#5d934f"/><rect x="53" y="67" width="18" height="11" fill="#5d934f"/>
+                <rect x="39" y="18" width="12" height="34" fill="#7f3049"/><rect x="50" y="10" width="22" height="11" fill="#c74d6d"/>
+                <rect x="28" y="22" width="22" height="28" fill="#d95879"/><rect x="50" y="20" width="30" height="29" fill="#e66b87"/>
+                <rect x="37" y="43" width="34" height="14" fill="#b83f60"/><rect x="22" y="29" width="14" height="22" fill="#c74d6d"/><rect x="72" y="27" width="14" height="23" fill="#b83f60"/>
+                <rect x="41" y="27" width="32" height="19" fill="#f07c96"/><rect x="47" y="33" width="21" height="13" fill="#c74465"/><rect x="42" y="39" width="17" height="9" fill="#8f3049"/>
+            </svg>
+        </div>
+        <div class="rose-text">Du darfst aussuchen, was wir als nächstes Date machen! ❤️</div>
+        <button onclick="closeRose()">Zurück ❤️</button>
+    </div>
+</div>
+
+<div id="recordVoucher" class="record-voucher">
+    <div class="paper record-card pop-in">
+        <div id="bigRecord" class="big-record pixel-big" onclick="playSong()">
+            <svg class="pixel-icon big-disc-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <path fill="#1b1721" d="M25 5h50v5h10v10h5v50h-5v10H75v10H25V90H15V80H10V70H5V30h5V20h5V10h10z"/>
+                <path fill="#403947" d="M25 10h50v5h10v10h5v40h-5v10H75v10H25V80H15V70H10V30h5V20h10z"/>
+                <path fill="#5a5263" d="M30 15h40v5h10v10h5v30H80v10H70v10H30V75H20V65H15V35h5V25h10z"/>
+                <path fill="#71697b" d="M30 20h40v5h10v10h5v20h-5V35H75V25H30z"/>
+                <path fill="#393340" d="M20 35h5v30h5v10h40v5H30V75H20V65h-5V35z"/>
+                <path fill="#82798b" d="M35 25h30v5h10v10h5v10h-5V40H65V30H35z"/>
+                <path fill="#302b36" d="M30 40h40v20H30z"/>
+                <rect x="35" y="35" width="30" height="30" fill="#28232e"/>
+                <rect x="40" y="40" width="20" height="20" fill="#d95879"/>
+                <rect x="45" y="45" width="10" height="10" fill="#ffd1dc"/>
+                <rect x="48" y="48" width="4" height="4" fill="#28232e"/>
+                <rect x="25" y="25" width="10" height="5" fill="#aaa1b2"/>
+                <rect x="20" y="30" width="5" height="10" fill="#aaa1b2"/>
+                <rect x="65" y="65" width="10" height="5" fill="#24202a"/>
+            </svg>
+        </div>
+        <div class="record-text">Dein „Lieblingssong“ ❤️</div>
+        <audio id="favoriteSong" src="./song.mp3"></audio>
+        <button onclick="closeRecord()">Zurück ❤️</button>
+    </div>
+</div>
+
+<div id="quizStart" class="quiz-start">
+    <div class="quiz-start-card pop-in">
+        <div class="quiz-title">❤️ Zeit für ein kleines Quiz ❤️</div>
+        <div class="quiz-text">
+            Du hast alle drei Überraschungen entdeckt! 🥰
+            <br><br>
+            Jetzt schauen wir mal, wie gut du dich erinnerst... ❤️
+        </div>
+        <button onclick="startQuiz()">Quiz starten ➜</button>
+    </div>
+</div>
+
+<div id="quiz" class="quiz">
+    <div class="quiz-card pop-in">
+
+        <div id="question1">
+            <div class="quiz-question">Durch wen kennen wir uns?</div>
+            <div class="quiz-answers">
+                <button onclick="wrongAnswer(this)">Eric</button>
+                <button onclick="wrongAnswer(this)">Jesus</button>
+                <button onclick="correctAnswer()">Felix</button>
+                <button onclick="wrongAnswer(this)">Frau Hof</button>
+            </div>
+        </div>
+
+        <div id="question2" style="display:none">
+            <div class="quiz-question">Was war und ist unser Place?</div>
+            <input id="placeAnswer" class="quiz-input" type="text" placeholder="Deine Antwort...">
+            <button class="quiz-submit" onclick="checkPlace()">Antworten ❤️</button>
+        </div>
+
+        <div id="question3" style="display:none">
+            <div class="quiz-question">Was mach ich am liebsten mit dir?</div>
+            <div class="quiz-answers">
+                <button onclick="wrongAnswer(this)">Spazieren</button>
+                <button onclick="wrongAnswer(this)">Quatschen</button>
+                <button onclick="wrongAnswer(this)">Kuscheln</button>
+                <button onclick="correctAnswer3()">Alles hauptsache mit dir</button>
+            </div>
+        </div>
+
+        <div id="question4" style="display:none">
+            <div class="quiz-question">Was liebe ich an dir?</div>
+            <input id="loveAnswer" class="quiz-input" type="text" placeholder="Deine Antwort...">
+            <button class="quiz-submit" onclick="checkLoveAnswer()">Antworten ❤️</button>
+            <div id="letterHint" class="letter-hint">_ _ _ _ _</div>
+        </div>
+
+        <div id="quizMessage"></div>
+    </div>
+</div>
+
+</div>
+
+<div id="finalLetter" class="final-letter">
+    <div class="final-letter-paper">
+        <div class="letter-title"></div>
+        <div class="letter-text">
+            <p>🎂 Happy Birthday! 🎂</p>
+            <p>Du hast jetzt das gesamte Minigame bestanden, mein Schatz! 🥰<br>Ich hoffe wirklich, es hat dir gefallen. ❤️</p>
+            <p>Weil, um ehrlich zu sein, war das alles hier bei meinen Programmierkünsten kein Kinderspiel. Vorallem da ich kein chatgpt benutzt habe sondern mir alles selbst mit tutorials gelernt habe und somit alles selbst programmiert und gepixelt habe. Damit es was besonderes ist. 😭😂</p>
+            <p><strong>HustHust 3 Monate Hust 🤧💻</strong></p>
+            <p>Naja, wenn es dir gefällt, hat sich der Aufwand auf jeden Fall gelohnt. 🥰❤️</p>
+            <p><strong>Alles Gute zum Geburtstag, mein Schatz! 🎉🎂❤️</strong></p>
+            <p>Ich liebe dich und feier schön! 🥰❤️</p>
+            <p><strong>Muah 💋❤️</strong></p>
+        </div>
+        <button class="restart-button" onclick="restartGame()">Neustart 🔄</button>
+    </div>
+</div>
+
+<script>
+let teddyClicked=false, roseClicked=false, recordClicked=false;
+let currentDialogue=0, loveMistakes=0;
+
+const dialogues=[
+    "Ich habe etwas ganz Besonderes für dich gemacht! ❤️",
+    "Ich wollte dir damit einfach zeigen, wie wichtig du mir bist. 🥰",
+    "Und jetzt beginnt unsere kleine Reise... ✨",
+    "Bist du bereit für die erste Überraschung? 🎁"
+];
+
+function hearts(amount=7){
+    for(let i=0;i<amount;i++){
+        const h=document.createElement("div");
+        h.className="heart-fx";
+        h.textContent=["❤️","💗","✨","💕"][Math.floor(Math.random()*4)];
+        h.style.left=(30+Math.random()*40)+"vw";
+        h.style.top=(45+Math.random()*20)+"vh";
+        h.style.setProperty("--x",(Math.random()*180-90)+"px");
+        h.style.animationDelay=(Math.random()*.25)+"s";
+        document.body.appendChild(h);
+        setTimeout(()=>h.remove(),1600);
+    }
+}
+
+function show(el){
+    el.style.display="flex";
+    el.classList.remove("overlay-out");
+    void el.offsetWidth;
+    el.classList.add("overlay-in");
+}
+function hide(el){
+    el.classList.remove("overlay-in");
+    el.classList.add("overlay-out");
+    setTimeout(()=>el.style.display="none",330);
+}
+function pop(el){
+    el.classList.remove("pop-in");
+    void el.offsetWidth;
+    el.classList.add("pop-in");
+}
+
+function nextDialogue(){
+    const text=document.getElementById("dialogText");
+    currentDialogue++;
+    if(currentDialogue<dialogues.length){
+        text.style.opacity="0";
+        setTimeout(()=>{
+            text.textContent=dialogues[currentDialogue];
+            text.style.opacity="1";
+            hearts(3);
+        },200);
+    }else{
+        text.textContent="Dann such nach deinem ersten Geschenk... 👀🎁";
+        document.querySelector(".dialog button").style.display="none";
+        showGift();
+        hearts(8);
+    }
+}
+
+function showGift(){
+    const gift=document.getElementById("gift");
+    gift.style.display="block";
+    gift.style.animation="none";
+    gift.offsetHeight;
+    gift.style.animation="giftAppear .8s steps(6) both";
+}
+const style=document.createElement("style");
+style.textContent="@keyframes giftAppear{from{opacity:0;transform:translate(-50%,-50%) scale(.2)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}";
+document.head.appendChild(style);
+
+function openGift(){
+    const gift=document.getElementById("gift");
+    gift.classList.add("opening");
+    hearts(10);
+    setTimeout(()=>{
+        gift.style.display="none";
+        const small=document.getElementById("smallLetter");
+        small.style.display="block";
+        document.getElementById("dialogText").textContent="Ein kleiner Brief ist aus dem Geschenk gekommen... 💌";
+    },700);
+}
+
+function showQuestion(){
+    const box=document.getElementById("questionBox");
+    show(box);
+    pop(box.querySelector(".paper"));
+    document.getElementById("codeInput").focus();
+}
+
+function checkCode(){
+    const input=document.getElementById("codeInput");
+    const message=document.getElementById("codeMessage");
+    if(input.value.trim()==="25.12.2024"){
+        message.textContent="Richtig! ❤️";
+        hearts(8);
+        setTimeout(()=>{
+            hide(document.getElementById("questionBox"));
+            setTimeout(()=>{
+                show(document.getElementById("letter"));
+                pop(document.querySelector("#letter .paper"));
+            },350);
+        },700);
+    }else{
+        message.textContent="❌ Das ist leider nicht der richtige Tag... Versuch es nochmal. ❤️";
+        shake(document.querySelector("#questionBox .paper"));
+        input.value="";
+        input.focus();
+    }
+}
+
+function shake(el){
+    el.classList.remove("wrong"); void el.offsetWidth; el.classList.add("wrong");
+}
+
+function showGifts(){
+    hide(document.getElementById("letter"));
+    setTimeout(()=>{
+        show(document.getElementById("giftChoices"));
+        document.querySelectorAll(".choice").forEach((c,i)=>{
+            c.style.animationDelay=(i*.15)+"s";
+        });
+    },350);
+}
+
+function openTeddy(){teddyClicked=true;document.querySelectorAll(".choice")[0].classList.add("found");hide(document.getElementById("giftChoices"));setTimeout(()=>{show(document.getElementById("teddyVoucher"));pop(document.querySelector("#teddyVoucher .paper"));},350)}
+function closeTeddy(){hide(document.getElementById("teddyVoucher"));setTimeout(()=>{show(document.getElementById("giftChoices"));checkAllGifts()},350)}
+
+function openRose(){roseClicked=true;document.querySelectorAll(".choice")[1].classList.add("found");hide(document.getElementById("giftChoices"));setTimeout(()=>{show(document.getElementById("roseVoucher"));pop(document.querySelector("#roseVoucher .paper"));},350)}
+function closeRose(){hide(document.getElementById("roseVoucher"));setTimeout(()=>{show(document.getElementById("giftChoices"));checkAllGifts()},350)}
+
+function openRecord(){recordClicked=true;document.querySelectorAll(".choice")[2].classList.add("found");hide(document.getElementById("giftChoices"));setTimeout(()=>{show(document.getElementById("recordVoucher"));pop(document.querySelector("#recordVoucher .paper"));},350)}
+function playSong(){
+    const song=document.getElementById("favoriteSong");
+    const disc=document.getElementById("bigRecord");
+    if(song.paused){
+        song.play();
+        disc.classList.add("record-playing");
+    }else{
+        song.pause();
+        disc.classList.remove("record-playing");
+    }
+}
+function closeRecord(){
+    const song=document.getElementById("favoriteSong");
+    song.pause(); song.currentTime=0;
+    document.getElementById("bigRecord").classList.remove("record-playing");
+    hide(document.getElementById("recordVoucher"));
+    setTimeout(()=>{show(document.getElementById("giftChoices"));checkAllGifts()},350);
+}
+
+function checkAllGifts(){
+    if(teddyClicked&&roseClicked&&recordClicked){
+        const next=document.getElementById("giftNext");
+        next.classList.add("ready");
+        hearts(10);
+    }
+}
+
+function continueToQuiz(){
+    hide(document.getElementById("giftChoices"));
+    setTimeout(()=>{
+        show(document.getElementById("quizStart"));
+        pop(document.querySelector("#quizStart .quiz-start-card"));
+        hearts(10);
+    },350);
+}
+
+function startQuiz(){
+    hide(document.getElementById("quizStart"));
+    setTimeout(()=>{
+        show(document.getElementById("quiz"));
+        pop(document.querySelector("#quiz .quiz-card"));
+    },350);
+}
+
+function wrongAnswer(button){
+    const msg=document.getElementById("quizMessage");
+    msg.textContent="❌ Leider falsch... Versuch es nochmal! ❤️";
+    shake(button);
+}
+
+function changeQuestion(from,to,focusId){
+    const a=document.getElementById(from), b=document.getElementById(to);
+    a.style.display="none"; b.style.display="block";
+    b.classList.remove("question-change"); void b.offsetWidth; b.classList.add("question-change");
+    if(focusId)setTimeout(()=>document.getElementById(focusId).focus(),100);
+}
+
+function correctAnswer(){
+    document.getElementById("quizMessage").textContent="✅ Richtig! ❤️";
+    hearts(4);
+    setTimeout(()=>{
+        document.getElementById("quizMessage").textContent="";
+        changeQuestion("question1","question2","placeAnswer");
+    },700);
+}
+
+function checkPlace(){
+    const input=document.getElementById("placeAnswer");
+    if(input.value.trim().toLowerCase()==="burg"){
+        document.getElementById("quizMessage").textContent="✅ Richtig! ❤️";
+        hearts(4);
+        setTimeout(()=>{
+            document.getElementById("quizMessage").textContent="";
+            changeQuestion("question2","question3");
+        },700);
+    }else{
+        document.getElementById("quizMessage").textContent="❌ Leider falsch... Versuch es nochmal! ❤️";
+        shake(input); input.value=""; input.focus();
+    }
+}
+
+function correctAnswer3(){
+    document.getElementById("quizMessage").textContent="✅ Richtig! ❤️";
+    hearts(4);
+    setTimeout(()=>{
+        document.getElementById("quizMessage").textContent="";
+        changeQuestion("question3","question4","loveAnswer");
+    },700);
+}
+
+function checkLoveAnswer(){
+    const input=document.getElementById("loveAnswer");
+    const answer=input.value.trim().toLowerCase();
+    const message=document.getElementById("quizMessage");
+    if(answer==="alles"){
+        message.textContent="✅ Richtig! ❤️";
+        hearts(15);
+        setTimeout(()=>{
+            message.textContent="Du hast alle Fragen richtig beantwortet! ❤️🥰";
+            setTimeout(()=>{
+                hide(document.getElementById("quiz"));
+                setTimeout(()=>{
+                    show(document.getElementById("finalLetter"));
+                    hearts(20);
+                },400);
+            },1200);
+        },700);
+    }else{
+        loveMistakes++;
+        const letters=["A","l","l","e","s"];
+        let hint="";
+        for(let i=0;i<5;i++) hint+=i<loveMistakes?letters[i]+" ":"_ ";
+        document.getElementById("letterHint").textContent=hint;
+        message.textContent="❌ Nicht ganz... Ich verrate dir einen Buchstaben! ❤️";
+        shake(input); input.value=""; input.focus();
+    }
+}
+
+function restartGame(){
+    location.reload();
+}
+
+document.addEventListener("DOMContentLoaded",()=>{
+    document.getElementById("codeInput").addEventListener("keydown",e=>{if(e.key==="Enter")checkCode()});
+    document.getElementById("placeAnswer").addEventListener("keydown",e=>{if(e.key==="Enter")checkPlace()});
+    document.getElementById("loveAnswer").addEventListener("keydown",e=>{if(e.key==="Enter")checkLoveAnswer()});
+});
+</script>
+</body>
+</html>
